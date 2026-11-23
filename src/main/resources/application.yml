@@ -1,0 +1,55 @@
+spring:
+  application:
+    name: distributed-api-rate-limiter
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      connect-timeout: ${REDIS_CONNECT_TIMEOUT:2s}
+      timeout: ${REDIS_TIMEOUT:2s}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: never
+  metrics:
+    distribution:
+      percentiles-histogram:
+        rate-limiter-request: true
+        rate-limiter-redis-execution: true
+
+server:
+  shutdown: graceful
+  forward-headers-strategy: none
+
+logging:
+  level:
+    root: INFO
+    com.ratelimiter: INFO
+
+rate-limiter:
+  redis-key-prefix: ${RATE_LIMIT_REDIS_KEY_PREFIX:rl}
+  default-rule:
+    capacity: ${RATE_LIMIT_DEFAULT_CAPACITY:100}
+    refill-tokens-per-second: ${RATE_LIMIT_DEFAULT_REFILL_RATE:10}
+  endpoint-rules:
+    "[POST /api/orders]":
+      capacity: ${RATE_LIMIT_ORDERS_CAPACITY:5}
+      refill-tokens-per-second: ${RATE_LIMIT_ORDERS_REFILL_RATE:1}
+    "[GET /api/search]":
+      capacity: ${RATE_LIMIT_SEARCH_CAPACITY:20}
+      refill-tokens-per-second: ${RATE_LIMIT_SEARCH_REFILL_RATE:5}
+  redis-failure-policy: ${RATE_LIMIT_REDIS_FAILURE_POLICY:FAIL_CLOSED}
+  client-identity:
+    strategy: ${RATE_LIMIT_CLIENT_IDENTITY_STRATEGY:API_KEY}
+    api-key-header: ${RATE_LIMIT_API_KEY_HEADER:X-API-Key}
+    trusted-proxies: ${RATE_LIMIT_TRUSTED_PROXIES:}
+  admin:
+    api-token: ${RATE_LIMIT_ADMIN_TOKEN:}
