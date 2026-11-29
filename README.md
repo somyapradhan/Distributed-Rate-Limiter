@@ -232,24 +232,53 @@ unavailable.
 
 ## Load testing and performance
 
-The load-testing instructions generate 1,000 API-key targets and run Vegeta at
-500, 1,000, 1,500, and 2,000 requests/second. Reports include actual
-throughput, status codes, errors, and latency percentiles. See
-`load-testing/README.md`. The Compose stack exposes Prometheus at
-`http://localhost:9090` and the provisioned Grafana dashboard at
-`http://localhost:3000`; use these to observe metrics during a run.
+### Test setup
 
-One local Vegeta run against `http://localhost:8090` produced the following
-result:
+Load tests use Vegeta against the Nginx endpoint at `http://localhost:8090`.
+Docker Compose routes requests across three Spring Boot instances, which share
+Redis. The target generator creates 1,000 distinct API keys, and every request
+submits the same small demo order. Follow `load-testing/README.md` to generate
+the targets, run each rate, and save the raw results and JSON reports.
 
-| Target rate | Duration | Requests | Statuses | Actual throughput | P50 | P95 | P99 | Max |
-|---:|---:|---:|---|---:|---:|---:|---:|---:|
-| 500 req/s | 60 s | 30,000 | 202: 30,000 (100%) | 500.01 req/s | 0.820 ms | 1.570 ms | 2.593 ms | 320.422 ms |
+The measurements below are from one local run with a 60-second attack and
+1,000 generated client keys. They are reported as observed; they should not be
+treated as a general capacity guarantee or compared with results from different
+hardware or Docker resource limits.
 
-This is one measurement, not a capacity claim. Host hardware and Docker
-resource limits were not recorded, and the 1,000, 1,500, and 2,000 req/s runs
-have not yet been measured. Record those conditions and retain each Vegeta
-JSON report before drawing performance conclusions.
+### Results
+
+| Target rate | Duration | Requests | Success | Status codes | Actual throughput | P50 | P95 | P99 | Max |
+|---:|---:|---:|---:|---|---:|---:|---:|---:|---:|
+| 500 req/s | 60 s | 30,000 | 100% | 202: 30,000 | 500.01 req/s | 0.820 ms | 1.570 ms | 2.593 ms | 320.422 ms |
+| 1,000 req/s | — | — | — | Not run | — | — | — | — | — |
+| 1,500 req/s | — | — | — | Not run | — | — | — | — | — |
+| 2,000 req/s | — | — | — | Not run | — | — | — | — | — |
+
+`Success` is Vegeta's success ratio; the 500 req/s run returned HTTP `202` for
+all requests. The remaining rows are intentionally marked as not run rather
+than estimated. To complete the comparison, run the other target rates and
+replace those rows with values from each corresponding Vegeta report.
+
+### Observability
+
+Prometheus is available at `http://localhost:9090`, and the provisioned Grafana
+dashboard at `http://localhost:3000`. The dashboard includes aggregate
+throughput, allowed and blocked request rates, request latency percentiles,
+Redis p95 latency, Redis errors, and fail-open traffic. Equivalent Prometheus
+queries include:
+
+```promql
+sum(rate(rate_limiter_requests_total[1m]))
+sum(rate(rate_limiter_requests_total{outcome="allowed"}[1m]))
+sum(rate(rate_limiter_requests_total{outcome="blocked"}[1m]))
+histogram_quantile(0.95, sum by (le) (rate(rate_limiter_request_seconds_bucket[5m])))
+histogram_quantile(0.95, sum by (le) (rate(rate_limiter_redis_execution_seconds_bucket[5m])))
+sum(rate(rate_limiter_redis_errors_total[1m]))
+```
+
+Include host CPU/memory and Docker resource limits when recording new runs.
+Without that environment information, measurements are useful as a record of
+that particular run, but not a controlled comparison or capacity claim.
 
 ## Design and operational notes
 
