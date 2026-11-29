@@ -393,8 +393,8 @@ than local in-memory state.
 **How it affects functionality:** The app images are built from the project
 and run as a non-root user. Compose configures each app with Redis host
 `redis`. Required credentials are read from `.env`, not embedded in source.
-Compose configuration syntax was validated, but full Docker startup was not
-verified in the recorded environment.
+Compose configuration syntax and full Docker startup have since been verified;
+all Compose services reached healthy status.
 
 ### Phase 10 — Nginx load balancing
 
@@ -408,9 +408,9 @@ requests are distributed among independent app instances.
 **How it affects functionality:** Clients use one entry point on port 8090.
 Nginx selects an app instance while Redis remains the shared quota authority.
 The deployment configures Nginx at a fixed internal IP so the app can trust
-the proxy only for forwarded-client resolution. Actual Nginx-to-app
-distribution requires running the Compose stack and was not verified in the
-recorded environment.
+the proxy only for forwarded-client resolution. Requests were exercised
+through the Compose Nginx entry point. Per-instance request distribution was
+not separately measured.
 
 ### Phase 11 — Metrics, Prometheus, and Grafana
 
@@ -546,22 +546,14 @@ Docker, Gradle can complete successfully while those tests are skipped; check
 the Gradle test report rather than inferring that all integration behavior
 ran.
 
-The last recorded build/test verification completed successfully with 30
-tests passing and 4 Docker-dependent Redis tests skipped. Additional recorded
-checks included Gradle `bootJar`, Compose configuration parsing, dashboard
-JSON parsing, Redis script/manual HTTP checks against a locally available
-Redis, and `git diff --check`. The manual HTTP check observed allowed requests
-followed by a 429, and admin status/reset and metrics were exercised. The
-following were **not** verified in that environment:
-
-- Testcontainers against Redis 7, because Docker was unavailable.
-- Starting the complete Docker Compose stack.
-- Nginx load balancing across three running Spring Boot containers.
-- A Vegeta load benchmark or any throughput/latency target.
-
-These limits matter: a Redis unit-like client integration is not identical to
-three full application containers, and Compose syntax validation is not the
-same as a successful deployment.
+The latest recorded Gradle test run completed with 30 tests passing and four
+Redis Testcontainers tests skipped. The Compose stack was started and all
+services reached healthy status. Manual requests through Nginx verified the
+orders bucket's initial capacity, `429` rejection, and refill behavior.
+Thirty-second Vegeta runs through Nginx measured 500, 1,000, 1,500, and 2,000
+requests/second; the results are recorded in the root README. The Redis
+Testcontainers integration tests remain unverified, and live Prometheus scrape
+and Grafana dashboard behavior have not been independently confirmed.
 
 ## 10. Current scope and follow-on work
 
@@ -573,9 +565,8 @@ authentication layer. Deployment hardening such as TLS termination, secrets
 management, network policy, Redis high availability, backup/restore, and
 production access controls must be designed for the target environment.
 
-Before making a production readiness or throughput claim, run the Docker
-integration tests, start and exercise the complete Compose stack, verify
-Prometheus target health and Grafana panels, and run repeatable load tests on
-documented hardware/resource limits. See
+Before making a production-readiness or broader capacity claim, run the Docker
+integration tests, verify Prometheus target health and Grafana panels, and run
+repeatable load tests on documented hardware/resource limits. See
 [`HOW-TO-SETUP-AND-TEST.md`](HOW-TO-SETUP-AND-TEST.md) for the corresponding
 commands and test workflow.

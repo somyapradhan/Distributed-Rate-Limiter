@@ -9,11 +9,11 @@ Prometheus, and Grafana.
 
 The application, configuration, Lua scripts, request filter, sample routes,
 protected administrative routes, Docker files, dashboards, and Vegeta target
-generator are implemented. Unit tests pass. Redis Lua behavior and HTTP
-enforcement have also been manually exercised against a local Redis server.
-The Testcontainers Redis tests are included, but were skipped because no Docker
-daemon was available in the development environment. The Compose stack and load
-benchmarks have not been run here.
+generator are implemented. The full Gradle test task completed with 30 tests
+passing; its four Redis Testcontainers tests were skipped and remain
+unverified. The Docker Compose stack was started with all services healthy.
+Manual checks confirmed the configured burst/refill behavior, and the 30-second
+Vegeta results below were collected through Nginx.
 
 `POST /api/orders` and `GET /api/search` are demonstration endpoints, not
 production order-processing or search backends. Search intentionally returns
@@ -181,7 +181,7 @@ Create a local environment file and replace the example values with distinct,
 random secrets:
 
 ```sh
-cp .env .env
+cp .env.example .env
 docker compose up --build -d
 docker compose ps
 ```
@@ -225,10 +225,10 @@ identity and trusted-proxy resolution, key hashing/normalization, filter
 responses, and admin authentication. Redis integration tests use a real
 Redis 7 Testcontainer and cover Lua persistence, TTL, reset, independent keys,
 and concurrent requests sent through three independent Redis clients. Docker
-must be running for those tests; they are configured to skip when Docker is
-unavailable. The local development run in this environment executed the unit
-suite; Testcontainers tests were skipped because the Docker daemon was
-unavailable.
+must be available to Testcontainers; when it is not, those tests are skipped.
+The latest recorded run had 30 tests passing and four Redis integration tests
+skipped. Do not treat skipped integration tests as passing Redis integration
+evidence.
 
 ## Load testing and performance
 
@@ -299,8 +299,10 @@ sum(rate(rate_limiter_redis_errors_total[1m]))
 - Admin credentials are supplied out of band and compared without logging.
 - Redis connectivity failures fail closed by default. `FAIL_OPEN` is an
   explicit availability tradeoff and is observable as its own metric outcome.
-- Docker Compose startup, Nginx routing, Prometheus collection, Grafana
-  provisioning, and performance remain to be verified on a host with Docker.
+- The local Compose stack, Nginx endpoint, token exhaustion/refill behavior,
+  and the documented Vegeta runs have been exercised. Production deployment
+  still requires environment-specific security, availability, and capacity
+  validation.
 
 Troubleshooting: check `docker compose ps` for health, ensure `.env` values are
 present, inspect Redis health/logs, verify port `8090` is unused, and confirm

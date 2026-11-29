@@ -46,7 +46,7 @@ client version alone does not mean the Docker daemon is running.
 From the repository root, create a private local `.env` file:
 
 ```sh
-cp .env .env
+cp .env.example .env
 ```
 
 Replace all three placeholder values in `.env` with distinct, strong secrets:
@@ -57,7 +57,7 @@ RATE_LIMIT_ADMIN_TOKEN=<different-long-random-admin-token>
 GRAFANA_ADMIN_PASSWORD=<different-grafana-password>
 
 RATE_LIMIT_CLIENT_IDENTITY_STRATEGY=API_KEY
-RATE_LIMIT_TRUSTED_PROXIES=172.28.0.2
+RATE_LIMIT_TRUSTED_PROXIES=172.28.0.8
 RATE_LIMIT_REDIS_FAILURE_POLICY=FAIL_CLOSED
 ```
 
@@ -114,7 +114,7 @@ Available configuration variables:
 
 When using Docker Compose, app containers connect to Redis using the service
 hostname `redis`. Do not change this to `localhost` inside a container. Compose
-currently sets the trusted proxy to its Nginx address, `172.28.0.2`.
+currently sets the trusted proxy to its Nginx address, `172.28.0.8`.
 
 ## 3. Optional: run the application locally
 
