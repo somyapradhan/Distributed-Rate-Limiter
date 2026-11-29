@@ -235,11 +235,21 @@ unavailable.
 The load-testing instructions generate 1,000 API-key targets and run Vegeta at
 500, 1,000, 1,500, and 2,000 requests/second. Reports include actual
 throughput, status codes, errors, and latency percentiles. See
-`load-testing/README.md`.
+`load-testing/README.md`. The Compose stack exposes Prometheus at
+`http://localhost:9090` and the provisioned Grafana dashboard at
+`http://localhost:3000`; use these to observe metrics during a run.
 
-No benchmark results are claimed: the requested load tests have not been run.
-Record host CPU/memory, Docker limits, duration, request rate, and Vegeta JSON
-report when measuring.
+One local Vegeta run against `http://localhost:8090` produced the following
+result:
+
+| Target rate | Duration | Requests | Statuses | Actual throughput | P50 | P95 | P99 | Max |
+|---:|---:|---:|---|---:|---:|---:|---:|---:|
+| 500 req/s | 60 s | 30,000 | 202: 30,000 (100%) | 500.01 req/s | 0.820 ms | 1.570 ms | 2.593 ms | 320.422 ms |
+
+This is one measurement, not a capacity claim. Host hardware and Docker
+resource limits were not recorded, and the 1,000, 1,500, and 2,000 req/s runs
+have not yet been measured. Record those conditions and retain each Vegeta
+JSON report before drawing performance conclusions.
 
 ## Design and operational notes
 

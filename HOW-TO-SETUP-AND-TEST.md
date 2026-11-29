@@ -335,8 +335,8 @@ labels.
 ## 9. Run optional Vegeta load tests
 
 Install Vegeta separately (for example, `brew install vegeta` on macOS), then
-start the Compose stack and generate the default 1,000-client target file from
-the `load-testing` directory:
+start the Compose stack and generate the default 1,000-client target file and
+shared request body from the `load-testing` directory:
 
 ```powershell
 ./generate-targets.ps1
@@ -353,7 +353,7 @@ Run each requested rate from `load-testing` in a POSIX-compatible shell:
 ```sh
 for rate in 500 1000 1500 2000; do
   vegeta attack -targets=targets.txt -rate="${rate}/s" -duration=60s \
-    -timeout=10s > "results-${rate}.bin"
+    -timeout=10s -body=request-body.json > "results-${rate}.bin"
   vegeta report -type=json "results-${rate}.bin" > "report-${rate}.json"
   vegeta report "results-${rate}.bin"
 done
