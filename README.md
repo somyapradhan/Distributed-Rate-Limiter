@@ -232,30 +232,30 @@ unavailable.
 
 ## Load testing and performance
 
-### Test setup
+Vegeta sends `POST /api/orders` requests with a fixed JSON body through Nginx
+at `http://localhost:8090`. Docker Compose routes traffic across three Spring
+Boot instances sharing Redis. Each run below lasted 30 seconds and used the
+same target file containing 10,000 distinct API keys.
 
-Load tests use Vegeta against the Nginx endpoint at `http://localhost:8090`.
-Docker Compose routes requests across three Spring Boot instances, which share
-Redis. The target generator creates 1,000 distinct API keys, and every request
-submits the same small demo order. Follow `load-testing/README.md` to generate
-the targets, run each rate, and save the raw results and JSON reports.
+| Target rate | Requests | Actual throughput | Success | HTTP 202 | P50 | P95 | P99 | Max |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 500 req/s | 15,000 | 500.02 req/s | 100% | 15,000 | 0.964 ms | 1.623 ms | 3.314 ms | 9.343 ms |
+| 1,000 req/s | 30,000 | 1,000.02 req/s | 100% | 30,000 | 0.445 ms | 0.872 ms | 1.573 ms | 9.025 ms |
+| 1,500 req/s | 45,000 | 1,500.02 req/s | 100% | 45,000 | 0.373 ms | 0.613 ms | 1.117 ms | 9.623 ms |
+| 2,000 req/s | 60,000 | 2,000.01 req/s | 100% | 60,000 | 0.361 ms | 0.667 ms | 1.158 ms | 12.625 ms |
 
-The measurements below are from local 60-second Vegeta runs with 10,000
-generated client keys, sending `POST /api/orders` through Nginx. They are
-reported as observed; they should not be treated as a general capacity
-guarantee or compared with results from different hardware or Docker resource
-limits.
+All responses in these runs were HTTP `202`; Vegeta reported no errors. The
+orders bucket is configured for capacity 5 and refill 1 token/second. With
+10,000 distinct keys, requests are spread across many independent buckets, so
+these results measure the end-to-end high-cardinality request path without
+observed quota rejection. They do not measure sustained traffic from one client
+or the limiter's rejection behavior under bucket exhaustion.
 
-### Results
-
-| Target rate | Duration | Requests | Success | Status codes | Actual throughput | P50 | P95 | P99 | Max |
-|---:|---:|---:|---:|---|---:|---:|---:|---:|---:|
-| 500 req/s | 60 s | 30,000 | 100% | 202: 30,000 | 500.01 req/s | 0.901 ms | 1.452 ms | 2.101 ms | 20.329 ms |
-| 1,000 req/s | 60 s | 60,000 | 100% | 202: 60,000 | 1,000.01 req/s | 0.544 ms | 0.694 ms | 1.241 ms | 17.120 ms |
-| 1,500 req/s | 60 s | 90,000 | 100% | 202: 90,000 | 1,500.01 req/s | 0.370 ms | 0.447 ms | 0.851 ms | 12.287 ms |
-
-`Success` is Vegeta's success ratio; the 500 req/s run returned HTTP `202` for
-all requests.
+These are observed results from one local run, not a general capacity
+guarantee. For reproducibility, record the host model/CPU/memory, Docker
+resource allocation, Java and Vegeta versions, and rerun conditions alongside
+the raw `.bin` results and JSON reports. The test procedure is in
+[`load-testing/README.md`](load-testing/README.md).
 
 ### Observability
 
@@ -273,10 +273,6 @@ histogram_quantile(0.95, sum by (le) (rate(rate_limiter_request_seconds_bucket[5
 histogram_quantile(0.95, sum by (le) (rate(rate_limiter_redis_execution_seconds_bucket[5m])))
 sum(rate(rate_limiter_redis_errors_total[1m]))
 ```
-
-This result records one run on the current local setup, not a general capacity
-guarantee. Record host CPU/memory and Docker resource limits with future
-measurements to make comparisons meaningful.
 
 ## Design and operational notes
 
