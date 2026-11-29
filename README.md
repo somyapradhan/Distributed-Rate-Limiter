@@ -251,11 +251,27 @@ these results measure the end-to-end high-cardinality request path without
 observed quota rejection. They do not measure sustained traffic from one client
 or the limiter's rejection behavior under bucket exhaustion.
 
-These are observed results from one local run, not a general capacity
-guarantee. For reproducibility, record the host model/CPU/memory, Docker
-resource allocation, Java and Vegeta versions, and rerun conditions alongside
-the raw `.bin` results and JSON reports. The test procedure is in
-[`load-testing/README.md`](load-testing/README.md).
+**Benchmark environment:** MacBook Pro with M5 Pro; services run with Docker
+Compose. Host memory and Docker resource allocation were not recorded, so
+these results describe this run and are not a general capacity guarantee.
+
+To reproduce the 30-second sweep on macOS, start the Compose stack, then run
+from the `load-testing` directory:
+
+```sh
+printf '%s' '{"item":"load-test","quantity":1}' > request-body.json
+: > targets-10000.txt
+for client in $(seq 1 10000); do
+  printf 'POST http://localhost:8090/api/orders\nContent-Type: application/json\nX-API-Key: bench-%05d\n\n' "$client" >> targets-10000.txt
+done
+
+for rate in 500 1000 1500 2000; do
+  vegeta attack -targets=targets-10000.txt -body=request-body.json \
+    -rate="${rate}/s" -duration=30s -timeout=10s \
+    > "results-30s-${rate}.bin"
+  vegeta report "results-30s-${rate}.bin"
+done
+```
 
 ### Observability
 
