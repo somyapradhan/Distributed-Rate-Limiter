@@ -1,0 +1,11 @@
+.gradle/
+build/
+out/
+.idea/
+.DS_Store
+.env
+load-testing/targets*.txt
+load-testing/request-body.json
+load-testing/results-*.bin
+load-testing/report-*.json
+load-testing/summary-*.txt

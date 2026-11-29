@@ -1,0 +1,10 @@
+.git
+.idea
+.gradle
+build
+out
+.env
+*.iml
+README.md
+load-testing/results
+load-testing/
