@@ -240,24 +240,22 @@ Redis. The target generator creates 1,000 distinct API keys, and every request
 submits the same small demo order. Follow `load-testing/README.md` to generate
 the targets, run each rate, and save the raw results and JSON reports.
 
-The measurements below are from one local run with a 60-second attack and
-1,000 generated client keys. They are reported as observed; they should not be
-treated as a general capacity guarantee or compared with results from different
-hardware or Docker resource limits.
+The measurements below are from local 60-second Vegeta runs with 10,000
+generated client keys, sending `POST /api/orders` through Nginx. They are
+reported as observed; they should not be treated as a general capacity
+guarantee or compared with results from different hardware or Docker resource
+limits.
 
 ### Results
 
 | Target rate | Duration | Requests | Success | Status codes | Actual throughput | P50 | P95 | P99 | Max |
 |---:|---:|---:|---:|---|---:|---:|---:|---:|---:|
-| 500 req/s | 60 s | 30,000 | 100% | 202: 30,000 | 500.01 req/s | 0.820 ms | 1.570 ms | 2.593 ms | 320.422 ms |
-| 1,000 req/s | — | — | — | Not run | — | — | — | — | — |
-| 1,500 req/s | — | — | — | Not run | — | — | — | — | — |
-| 2,000 req/s | — | — | — | Not run | — | — | — | — | — |
+| 500 req/s | 60 s | 30,000 | 100% | 202: 30,000 | 500.01 req/s | 0.901 ms | 1.452 ms | 2.101 ms | 20.329 ms |
+| 1,000 req/s | 60 s | 60,000 | 100% | 202: 60,000 | 1,000.01 req/s | 0.544 ms | 0.694 ms | 1.241 ms | 17.120 ms |
+| 1,500 req/s | 60 s | 90,000 | 100% | 202: 90,000 | 1,500.01 req/s | 0.370 ms | 0.447 ms | 0.851 ms | 12.287 ms |
 
 `Success` is Vegeta's success ratio; the 500 req/s run returned HTTP `202` for
-all requests. The remaining rows are intentionally marked as not run rather
-than estimated. To complete the comparison, run the other target rates and
-replace those rows with values from each corresponding Vegeta report.
+all requests.
 
 ### Observability
 
@@ -276,9 +274,9 @@ histogram_quantile(0.95, sum by (le) (rate(rate_limiter_redis_execution_seconds_
 sum(rate(rate_limiter_redis_errors_total[1m]))
 ```
 
-Include host CPU/memory and Docker resource limits when recording new runs.
-Without that environment information, measurements are useful as a record of
-that particular run, but not a controlled comparison or capacity claim.
+This result records one run on the current local setup, not a general capacity
+guarantee. Record host CPU/memory and Docker resource limits with future
+measurements to make comparisons meaningful.
 
 ## Design and operational notes
 
